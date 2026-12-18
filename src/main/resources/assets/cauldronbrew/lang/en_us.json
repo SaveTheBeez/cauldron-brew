@@ -70,5 +70,11 @@
   "message.cauldronbrew.already_lingering": "It's already lingering.",
   "hint.cauldronbrew.lingering_made": "Lingering potion made! Press Esc and fill a bottle.",
   "lore.cauldronbrew.new_moon": "Brewed under a new moon",
-  "subtitles.cauldronbrew.bubbling": "Cauldron bubbles"
+  "subtitles.cauldronbrew.bubbling": "Cauldron bubbles",
+  "book.cauldronbrew.step.of": "Step %s of %s",
+  "book.cauldronbrew.step.check": "Heat check",
+  "book.cauldronbrew.step.done": "Recipe complete!",
+  "book.cauldronbrew.step.bottle": "Bottle it up!",
+  "book.cauldronbrew.step.hold_space": "Hold Space in the zone",
+  "book.cauldronbrew.step.add": "Add %s %s"
 }

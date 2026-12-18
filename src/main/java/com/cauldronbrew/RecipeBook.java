@@ -2,6 +2,7 @@ package com.cauldronbrew;
 
 import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.client.book.BookPage;
+import com.pockyl.diegesis.api.client.book.BookPageDrawer;
 import com.pockyl.diegesis.api.client.book.BookSource;
 import com.pockyl.diegesis.api.client.book.BookTab;
 import net.minecraft.core.Holder;
@@ -32,7 +33,32 @@ public final class RecipeBook implements BookSource {
         if (pages == null) {
             pages = build(view);
         }
-        return pages;
+        // While a recipe is followed, its page becomes the page for the step the brew is on. When the step changes, that page is
+        // swapped for the next one and the book turns to it (followsCurrent), so the pages turn as the brew goes.
+        StepPage.Key step = StepPage.key(view);
+        if (step == null) {
+            return pages;
+        }
+        StepPage.remember(view);
+        List<BookPage> shown = new ArrayList<>(pages.size());
+        for (BookPage page : pages) {
+            if (page.key().toString().equals(step.target())) {
+                shown.add(new BookPage(step, page.result(), page.ingredients(), List.of(), null, page.kind(), null));
+            } else {
+                shown.add(page);
+            }
+        }
+        return shown;
+    }
+
+    @Override
+    public boolean followsCurrent() {
+        return true;
+    }
+
+    @Override
+    public BookPageDrawer drawer(BookPage page) {
+        return page.key() instanceof StepPage.Key ? StepPage.DRAWER : BookSource.super.drawer(page);
     }
 
     private static List<BookPage> build(StationView view) {
@@ -63,12 +89,17 @@ public final class RecipeBook implements BookSource {
     @Override
     public void picked(StationView view, BookPage page, boolean shift) {
         CompoundTag tag = new CompoundTag();
-        tag.putString("Target", page.key().toString());
+        // A step page stands for its recipe: clicking it stops following the recipe, as clicking the recipe again does.
+        tag.putString("Target", page.key() instanceof StepPage.Key step ? step.target() : page.key().toString());
         view.sendAction("pickRecipe", tag);
     }
 
     @Override
     public Object current(StationView view) {
+        StepPage.Key step = StepPage.key(view);
+        if (step != null) {
+            return step;
+        }
         String target = view.state().data().getString("Target");
         return target.isEmpty() ? null : ResourceLocation.tryParse(target);
     }

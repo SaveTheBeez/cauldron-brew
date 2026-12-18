@@ -433,6 +433,25 @@ public class BrewLogic implements StationLogic {
             }
         }
         shown.putString("Next", next);
+        // Which step of the picked recipe this is, for its page in the book: the heating is step 0 (unless in easy mode), then one
+        // per ingredient; the step count means finished, and -1 that no recipe is being followed.
+        int stepIndex = -1;
+        int stepCount = 0;
+        if (goal != null && !brew.murky) {
+            PotionGraph graph = PotionGraph.get(level.potionBrewing());
+            int heating = easy ? 0 : 1;
+            int ingredients = graph.route(goal).size();
+            Integer left = graph.distance(Brew.potionId(brew.potion), goal);
+            stepCount = heating + ingredients;
+            if (brew.targetDone || left != null && left == 0) {
+                stepIndex = stepCount;
+            } else if (left != null) {
+                boolean heatingNow = !easy && brew.isPlainWater() && (brew.fuel < brew.fuelNeeded() || brew.heatChecks == 0);
+                stepIndex = heatingNow ? 0 : heating + Math.max(0, ingredients - left);
+            }
+        }
+        shown.putInt("StepIndex", stepIndex);
+        shown.putInt("StepCount", stepCount);
         shown.putBoolean("Easy", easy);
         shown.putString("Ingredient", brew.pending.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(brew.pending.getItem()).toString());
         shown.putInt("Dir", brew.direction);

@@ -245,7 +245,11 @@ public class BrewBehavior implements StationBehavior {
             default -> Component.empty();
         };
         view.showCaption(text, 0);
+        liveHint = text; // The book's step page shows the same words.
     }
+
+    /** The instructions shown at the top of the screen right now, for the step page in the book (StepPage). */
+    static Component liveHint = Component.empty();
 
     @Override
     public void onEvent(StationView view, SceneEvent event) {
