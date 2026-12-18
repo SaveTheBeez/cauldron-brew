@@ -122,16 +122,4 @@ public final class RecipeBook implements BookSource {
     public boolean marksReady() {
         return true;
     }
-
-    /** Two pages open at once: for a step, the potion and its ingredients on the left and the instructions on the right. */
-    @Override
-    public boolean spreads() {
-        return true;
-    }
-
-    @Override
-    public BookPageDrawer leftDrawer(BookPage page) {
-        // The step page's left side is drawn the way its recipe page always was.
-        return page.key() instanceof StepPage.Key ? BookSource.super.drawer(page) : BookSource.super.leftDrawer(page);
-    }
 }

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client only: the book's right-hand page for the step a followed recipe is on (the left one shows the recipe as usual). Each step has its own page (its key), so as the brew moves on,
+ * Client only: the book's page for the step a followed recipe is on. Each step has its own page (its key), so as the brew moves on,
  * the page is replaced and the book turns to the next one. It shows the potion, "Step 2 of 4", the thing to add, the same
  * instructions as the top of the screen, and the whole recipe along the bottom with the steps done, the step now and the ones to come.
  */
