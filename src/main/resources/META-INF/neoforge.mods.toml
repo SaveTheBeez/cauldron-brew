@@ -1,0 +1,42 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="cauldronbrew"
+version="0.11.1"
+displayName="Cauldron Brew"
+authors="SaveTheBeez"
+logoFile="icon.png"
+description='''
+Brew potions by hand in a brewing cauldron. Light a fire under it, heat it with blaze powder, drag the ingredients in, stir the way the recipe asks and bottle the result.
+Needs the Diegesis library.
+'''
+
+[[dependencies.cauldronbrew]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cauldronbrew]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cauldronbrew]]
+modId="diegesis"
+type="required"
+versionRange="[1.0.0-beta.27,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.cauldronbrew]]
+modId="jei"
+type="optional"
+versionRange="[19,)"
+ordering="NONE"
+side="CLIENT"

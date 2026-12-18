@@ -1,0 +1,13 @@
+{
+  "type": "cauldronbrew:brewers_guide",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:entities/witch"
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "once_per_structure": false
+}

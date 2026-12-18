@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "cracks=0,level=0": {
+      "model": "cauldronbrew:block/brewing_cauldron_level0"
+    },
+    "cracks=1,level=0": {
+      "model": "cauldronbrew:block/brewing_cauldron_level0_cracked1"
+    },
+    "cracks=2,level=0": {
+      "model": "cauldronbrew:block/brewing_cauldron_level0_cracked2"
+    },
+    "cracks=0,level=1": {
+      "model": "cauldronbrew:block/brewing_cauldron_level1"
+    },
+    "cracks=1,level=1": {
+      "model": "cauldronbrew:block/brewing_cauldron_level1_cracked1"
+    },
+    "cracks=2,level=1": {
+      "model": "cauldronbrew:block/brewing_cauldron_level1_cracked2"
+    },
+    "cracks=0,level=2": {
+      "model": "cauldronbrew:block/brewing_cauldron_level2"
+    },
+    "cracks=1,level=2": {
+      "model": "cauldronbrew:block/brewing_cauldron_level2_cracked1"
+    },
+    "cracks=2,level=2": {
+      "model": "cauldronbrew:block/brewing_cauldron_level2_cracked2"
+    },
+    "cracks=0,level=3": {
+      "model": "cauldronbrew:block/brewing_cauldron_level3"
+    },
+    "cracks=1,level=3": {
+      "model": "cauldronbrew:block/brewing_cauldron_level3_cracked1"
+    },
+    "cracks=2,level=3": {
+      "model": "cauldronbrew:block/brewing_cauldron_level3_cracked2"
+    }
+  }
+}

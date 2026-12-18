@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "id": "cauldronbrew:brewing_cauldron"
+    },
+    "title": {
+      "translate": "advancements.cauldronbrew.root.title"
+    },
+    "description": {
+      "translate": "advancements.cauldronbrew.root.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

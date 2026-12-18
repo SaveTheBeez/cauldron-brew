@@ -1,0 +1,10 @@
+{
+  "block.brewing_cauldron.bubbling": {
+    "subtitle": "subtitles.cauldronbrew.bubbling",
+    "sounds": [
+      {
+        "name": "cauldronbrew:block/brewing_cauldron_bubbling"
+      }
+    ]
+  }
+}
