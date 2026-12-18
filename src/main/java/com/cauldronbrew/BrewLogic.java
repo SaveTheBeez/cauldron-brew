@@ -88,6 +88,7 @@ public class BrewLogic implements StationLogic {
             brew.heatPending = true; // More heat: hold it at the new heat.
             station.effect(SPLASH, "item");
             play(station, SoundEvents.BLAZE_SHOOT, 0.35F, 1.4F);
+            blazeBurst(station, level);
             return;
         }
 
@@ -245,11 +246,38 @@ public class BrewLogic implements StationLogic {
     }
 
     /** The player clicked a recipe in the book: from now the cauldron follows it, or stops following it on a second click. */
+    /** Blaze powder going in: a burst of fire that spreads out from the cauldron, and flares up from the fire under it. */
+    private static void blazeBurst(StationContext station, ServerLevel level) {
+        double x = station.pos().getX() + 0.5;
+        double y = station.pos().getY();
+        double z = station.pos().getZ() + 0.5;
+        var flame = net.minecraft.core.particles.ParticleTypes.FLAME;
+        // A ring thrown outwards from the rim (count 0: the offsets are the direction and the last number the speed).
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2.0 * i / 24 + level.random.nextDouble() * 0.2;
+            level.sendParticles(flame, x + Math.cos(angle) * 0.4, y + 0.95, z + Math.sin(angle) * 0.4, 0,
+                    Math.cos(angle), 0.25 + level.random.nextDouble() * 0.3, Math.sin(angle), 0.12 + level.random.nextDouble() * 0.06);
+        }
+        // Flames rising out of the brew, and the fire underneath flaring out.
+        level.sendParticles(flame, x, y + 0.9, z, 25, 0.25, 0.1, 0.25, 0.06);
+        level.sendParticles(flame, x, y + 0.1, z, 30, 0.45, 0.05, 0.45, 0.04);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, x, y + 0.9, z, 4, 0.2, 0.05, 0.2, 0.0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, x, y + 1.0, z, 12, 0.3, 0.1, 0.3, 0.02);
+    }
+
     private void pickRecipe(StationContext station, ServerLevel level, Player player, CompoundTag tag) {
         LitCauldrons data = LitCauldrons.get(level);
         Brew brew = data.brews.computeIfAbsent(station.pos().asLong(), key -> new Brew());
         String wanted = tag.getString("Target");
         if (brew.murky) {
+            if (!wanted.isEmpty() && !wanted.equals(brew.target)) {
+                player.displayClientMessage(Component.translatable("message.cauldronbrew.switch_empty"), true);
+            }
+            return;
+        }
+        // Halfway through one recipe, another can't be started: the cauldron must be emptied and filled with water again.
+        if (!wanted.isEmpty() && !wanted.equals(brew.target) && !brew.target.isEmpty() && !brew.isPlainWater()) {
+            player.displayClientMessage(Component.translatable("message.cauldronbrew.switch_empty"), true);
             return;
         }
         if (wanted.isEmpty() || wanted.equals(brew.target)) {

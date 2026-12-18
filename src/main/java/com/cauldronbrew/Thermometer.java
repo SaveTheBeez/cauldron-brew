@@ -16,7 +16,7 @@ import net.minecraft.util.Mth;
  */
 public final class Thermometer implements ScreenOverlay {
     /** The heat zones for heat 1 (warm), 2 (hot) and 3 (very hot), as fractions of the tube. */
-    public static final float[][] BANDS = {{0.38F, 0.52F}, {0.60F, 0.73F}, {0.82F, 0.95F}};
+    public static final float[][] BANDS = {{0.4075F, 0.4925F}, {0.6225F, 0.7075F}, {0.8425F, 0.9275F}};
     private static final int[] BAND_COLORS = {0xFFFFD23F, 0xFFFF8C1A, 0xFFE8281E};
 
     /** The art (textures/gui/thermometer*.png), 24 by 66 pixels, drawn at twice size. */

@@ -12,47 +12,31 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client only: the pages the mod draws itself in the two-page book.
- * RECIPE is the right page while browsing: the potion picked out in the grid, its heat and ingredients.
- * While a recipe is followed, each step has a page of its own (its Key), so the book turns as the brew moves on:
- * LEFT shows the potion and its ingredients (done, now, still to come) with an arrow back to the grid, RIGHT the instructions.
+ * Client only: the right page of the book, beside Diegesis's own list of potions. It shows the potion picked out in the list: its
+ * name and every ingredient in order and, while its recipe is followed, which are done, which is now, and the instructions for the
+ * step, which change as the brew goes on. The instructions get all the room left on the page, so they aren't cut short.
  */
 public final class StepPage {
-    /** One page per step of a recipe; a heat check between steps gets a page of its own. */
-    public record Key(String target, int index, boolean check) {
+    /** Where the brew is on the followed recipe: step index (blaze powder is step 0 unless in easy mode), or a heat check. */
+    record Step(int index, boolean check) {
     }
 
-    public static final BookPageDrawer LEFT = StepPage::drawLeft;
-    public static final BookPageDrawer RIGHT = StepPage::drawRight;
-    public static final BookPageDrawer RECIPE = StepPage::drawRecipe;
+    public static final BookPageDrawer PAGE = StepPage::draw;
 
-    private static final int DONE = 0xFF3E8E3E;
     private static final int NOW = 0xFFB45CFF;
+    private static final int NOW_FILL = 0x30B45CFF;
+    private static final int DONE = 0xFF3E8E3E;
+    private static final int LINE = 0x40000000;
 
     /** The latest station data and recipe, kept by RecipeBook for drawing (a drawer isn't given the view). */
     private static CompoundTag data = new CompoundTag();
     private static List<Item> route = List.of();
     private static String routeFor = "";
-    /** A page to go back to from a step: the arrow turns to it, which shows the grid of potions again. */
-    static Object backKey;
 
     private StepPage() {
-    }
-
-    /** The page for where the brew is now, or null when no recipe is being followed. */
-    public static Key key(StationView view) {
-        CompoundTag shown = view.state().data();
-        String target = shown.getString("Target");
-        int index = shown.getInt("StepIndex");
-        if (target.isEmpty() || !shown.contains("StepIndex") || index < 0) {
-            return null;
-        }
-        boolean check = shown.getString("Step").equals("heat") && index > 0 && index < shown.getInt("StepCount");
-        return new Key(target, index, check);
     }
 
     static void remember(StationView view) {
@@ -65,140 +49,214 @@ public final class StepPage {
         }
     }
 
-    // ---- Browsing: the right page for the potion picked out in the grid. ----
+    private static String target() {
+        return data.getString("Target");
+    }
 
-    private static void drawRecipe(PageCanvas canvas, BookPage page) {
+    /** The step the brew is on, if this page is the followed recipe; otherwise null. */
+    private static Step stepFor(BookPage page) {
+        if (target().isEmpty() || !page.key().toString().equals(target()) || !data.contains("StepIndex")) {
+            return null;
+        }
+        int index = data.getInt("StepIndex");
+        if (index < 0) {
+            return null;
+        }
+        boolean check = data.getString("Step").equals("heat") && index > 0 && index < data.getInt("StepCount");
+        return new Step(index, check);
+    }
+
+    private static void draw(PageCanvas canvas, BookPage page) {
         float left = canvas.left();
         float width = canvas.width();
-        float y = 2.0F;
-        y = next(y, canvas.centred(page.result().getHoverName(), y, 1.0F), 11.0F);
-        float size = 32.0F;
+        Step step = stepFor(page);
+
+        // The potion: icon and name.
+        float y = 1.0F;
+        float icon = 14.0F;
+        canvas.item(page.result(), left + 1.0F, y, icon);
+        canvas.tooltip(left + 1.0F, y, icon, icon, page.result());
+        Component name = listName(page);
+        float scale = 0.8F;
+        float room = width - icon - 4.0F - 12.0F; // Clear of the bookmark ribbon in the top corner.
+        float measured = canvas.measure(name, scale);
+        if (measured > room) {
+            scale *= room / measured;
+        }
+        canvas.text(name, left + icon + 3.0F, y + (icon - 9.0F * scale) / 2.0F, scale);
+        y += icon + 3.0F;
+
+        // Every ingredient in order, small. While followed: done ones green and ticked, the one now outlined in purple.
+        List<Ingredient> ingredients = page.ingredients();
+        float row = 8.0F;
+        float rowScale = ingredients.size() > 8 ? 8.0F / ingredients.size() : 1.0F;
+        int now = step == null || step.check() ? -1 : step.index();
+        int doneBelow = step == null ? 0 : step.index();
+        for (int i = 0; i < ingredients.size(); i++) {
+            ItemStack[] items = ingredients.get(i).getItems();
+            ItemStack stack = items.length > 0 ? items[0] : ItemStack.EMPTY;
+            float at = y + i * row * rowScale;
+            float size = 7.0F * rowScale;
+            if (i == now) {
+                canvas.rect(left + 1.0F, at - 0.5F, width - 2.0F, size + 1.0F, NOW_FILL, 0);
+                canvas.outline(left + 1.0F, at - 0.5F, width - 2.0F, size + 1.0F, NOW, 0);
+            }
+            canvas.item(stack, left + 3.0F, at, size);
+            canvas.tooltip(left + 3.0F, at, size, size, stack);
+            Component line = stack.getCount() > 1
+                    ? Component.translatable("book.cauldronbrew.recipe.count", stack.getHoverName(), stack.getCount())
+                    : stack.getHoverName();
+            if (i < doneBelow) {
+                line = Component.translatable("book.cauldronbrew.recipe.done", line).withColor(DONE);
+            }
+            float textScale = 0.5F * rowScale;
+            canvas.text(line, left + 3.0F + size + 2.0F, at + (size - 9.0F * textScale) / 2.0F, textScale);
+        }
+        y += ingredients.size() * row * rowScale + 2.0F;
+
+        canvas.rect(left + 2.0F, y, width - 4.0F, 0.5F, LINE, 0);
         y += 3.0F;
-        canvas.item(page.result(), left + (width - size) / 2.0F, y, size);
-        canvas.tooltip(left + (width - size) / 2.0F, y, size, size, page.result());
-        y += size + 6.0F;
-        y = ingredientList(canvas, page.ingredients(), y, -1, 4.0F + 9.0F * 0.65F * 2.0F);
-        y += 6.0F;
-        canvas.wrapped(Component.translatable("book.cauldronbrew.recipe.follow"), left + 2.0F, y, width - 4.0F, 0.65F, 2);
-    }
 
-    // ---- Following: the step's two pages. ----
-
-    private static void drawLeft(PageCanvas canvas, BookPage page) {
-        if (!(page.key() instanceof Key key)) {
+        // The instructions.
+        float bottom = canvas.height() - 1.0F;
+        boolean followed = page.key().toString().equals(target());
+        String phase = data.getString("Step");
+        if (followed && phase.equals("murky")) {
+            wrap(canvas, Component.translatable("book.cauldronbrew.list.ruined").getString(), "✖ ", left + 2.0F, y, width - 4.0F,
+                    0.55F, 0xFFAA3030, bottom);
             return;
         }
-        float left = canvas.left();
-        float width = canvas.width();
-
-        // The arrow back to the grid of potions, in the top corner.
-        Component back = Component.translatable("book.cauldronbrew.step.back");
-        float backWidth = canvas.measure(back, 0.65F);
-        canvas.text(back, left + 1.0F, 1.0F, 0.65F);
-        if (backKey != null) {
-            canvas.link(left, 0.0F, backWidth + 4.0F, 8.0F, backKey);
-        }
-
-        float y = 10.0F;
-        y = next(y, canvas.centred(page.result().getHoverName(), y, 0.9F), 10.0F);
-        float size = 28.0F;
-        y += 2.0F;
-        canvas.item(page.result(), left + (width - size) / 2.0F, y, size);
-        y += size + 5.0F;
-        ingredientList(canvas, page.ingredients(), y, key.check() ? -1 : key.index(), 0.0F);
-    }
-
-    private static void drawRight(PageCanvas canvas, BookPage page) {
-        if (!(page.key() instanceof Key key)) {
+        if (step == null) {
+            Component hint = Component.translatable(target().isEmpty() ? "book.cauldronbrew.step.not_followed"
+                    : followed ? "book.cauldronbrew.step.starting" : "book.cauldronbrew.step.other_followed");
+            wrap(canvas, hint.getString(), "", left + 2.0F, y, width - 4.0F, 0.55F, 0xFF404040, bottom);
             return;
         }
-        float left = canvas.left();
-        float width = canvas.width();
-        int heating = data.getBoolean("Easy") ? 0 : 1;
         int count = Math.max(1, data.getInt("StepCount"));
-        boolean done = key.index() >= count;
-
-        float y = 2.0F;
+        boolean done = step.index() >= count;
         Component heading = done ? Component.translatable("book.cauldronbrew.step.done")
-                : key.check() ? Component.translatable("book.cauldronbrew.step.check")
-                : Component.translatable("book.cauldronbrew.step.of", key.index() + 1, count);
-        y = next(y, canvas.centred(heading, y, 1.0F), 11.0F);
+                : step.check() ? Component.translatable("book.cauldronbrew.step.check")
+                : Component.translatable("book.cauldronbrew.step.of", step.index() + 1, count);
+        canvas.centred(heading, y, 0.7F);
+        y += 9.0F * 0.7F + 2.0F;
 
-        // The thing to put in now, with what it is under it.
-        ItemStack big;
-        Component what;
-        int needed = Math.max(1, data.getInt("Needed"));
-        if (done) {
-            big = page.result();
-            what = Component.translatable("book.cauldronbrew.step.bottle");
-        } else if (key.check() || key.index() < heating) {
-            int powder = Math.max(1, data.getInt("FuelNeed"));
-            big = new ItemStack(Items.BLAZE_POWDER, key.check() ? 1 : powder);
-            what = key.check() ? Component.translatable("book.cauldronbrew.step.hold_space")
-                    : Component.translatable("book.cauldronbrew.step.add", powder, big.getHoverName());
-        } else {
-            Item item = stepItem(key.index() - heating);
-            big = item == null ? ItemStack.EMPTY : new ItemStack(item, needed);
-            what = item == null ? Component.empty() : Component.translatable("book.cauldronbrew.step.add", needed, big.getHoverName());
-        }
-        float size = 24.0F;
-        y += 3.0F;
-        if (!big.isEmpty()) {
-            canvas.item(big, left + (width - size) / 2.0F, y, size);
-        }
-        y += size + 3.0F;
-        y = next(y, canvas.wrapped(what, left + 2.0F, y, width - 4.0F, 0.75F, 2), 9.0F);
-
-        // The live instructions, the same as at the top of the screen and counting down as you stir. The whole rest of the page
-        // is theirs, so they fit without being cut short.
-        if (!done && BrewBehavior.liveHint != null) {
-            y += 4.0F;
-            float scale = 0.7F;
-            int lines = Math.max(1, (int) Math.floor((canvas.height() - 4.0F - y) / (9.0F * scale)));
-            canvas.wrapped(BrewBehavior.liveHint, left + 2.0F, y, width - 4.0F, scale, lines);
+        // The step as a short checklist: done in green, now in purple, still to come in grey.
+        for (Line line : lines(step, done)) {
+            if (y > bottom - 5.0F) {
+                break;
+            }
+            String mark = line.state() == DONE_LINE ? "✔ " : line.state() == NOW_LINE ? "▶ " : "• ";
+            int color = line.state() == DONE_LINE ? DONE : line.state() == NOW_LINE ? NOW : 0xFF707070;
+            y = wrap(canvas, line.text().getString(), mark, left + 2.0F, y, width - 4.0F, 0.55F, color, bottom) + 1.5F;
         }
     }
 
     /**
-     * The recipe's ingredients one under another, each with its name. With a step given: done ones in green and ticked, the one
-     * now outlined in purple, the rest greyed out. Leaves reserve free at the bottom. Returns the y below the list.
+     * Draws text broken into lines that fit the width, one under another, with the mark before the first line and the rest
+     * indented to match. Stops at the bottom of the page. Returns the y below the last line.
      */
-    private static float ingredientList(PageCanvas canvas, List<Ingredient> ingredients, float y, int step, float reserve) {
-        float left = canvas.left();
-        float width = canvas.width();
-        float icon = 12.0F;
-        float row = 14.0F;
-        float room = canvas.height() - y - 4.0F - reserve;
-        // Shrink the rows if a long recipe wouldn't fit.
-        float scale = !ingredients.isEmpty() && ingredients.size() * row > room ? Math.max(0.4F, room / (ingredients.size() * row)) : 1.0F;
-        List<ItemStack> stacks = new ArrayList<>();
-        for (Ingredient ingredient : ingredients) {
-            ItemStack[] items = ingredient.getItems();
-            stacks.add(items.length > 0 ? items[0] : ItemStack.EMPTY);
+    private static float wrap(PageCanvas canvas, String text, String mark, float x, float y, float width, float scale, int color,
+            float bottom) {
+        float lineHeight = 9.0F * scale + 1.0F;
+        float indent = mark.isEmpty() ? 0.0F : canvas.measure(Component.literal(mark), scale);
+        if (!mark.isEmpty()) {
+            canvas.text(Component.literal(mark).withColor(color), x, y, scale);
         }
-        for (int i = 0; i < stacks.size(); i++) {
-            ItemStack stack = stacks.get(i);
-            float x = left + 4.0F;
-            float at = y + i * row * scale;
-            if (step >= 0 && i == step) {
-                canvas.rect(left + 1.0F, at - 1.0F, width - 2.0F, icon * scale + 2.0F, 0x30B45CFF, 0);
-                canvas.outline(left + 1.0F, at - 1.0F, width - 2.0F, icon * scale + 2.0F, NOW, 0);
-            }
-            if (step >= 0 && i > step) {
-                canvas.silhouette(stack, x, at, icon * scale, 0x60000000);
+        float room = width - indent;
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            String tried = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && canvas.measure(Component.literal(tried), scale) > room) {
+                if (y + lineHeight > bottom) {
+                    return y;
+                }
+                canvas.text(Component.literal(line.toString()).withColor(color), x + indent, y, scale);
+                y += lineHeight;
+                line = new StringBuilder(word);
             } else {
-                canvas.item(stack, x, at, icon * scale);
+                line = new StringBuilder(tried);
             }
-            canvas.tooltip(x, at, icon * scale, icon * scale, stack);
-            Component name = stack.getCount() > 1
-                    ? Component.translatable("book.cauldronbrew.recipe.count", stack.getHoverName(), stack.getCount())
-                    : stack.getHoverName();
-            if (step >= 0 && i < step) {
-                name = Component.translatable("book.cauldronbrew.recipe.done", name).withColor(DONE);
-            }
-            canvas.text(name, x + icon * scale + 3.0F, at + (icon * scale - 9.0F * 0.65F * scale) / 2.0F, 0.65F * scale);
         }
-        return y + stacks.size() * row * scale;
+        if (!line.isEmpty() && y + lineHeight <= bottom + 1.0F) {
+            canvas.text(Component.literal(line.toString()).withColor(color), x + indent, y, scale);
+            y += lineHeight;
+        }
+        return y;
+    }
+
+    private static final int DONE_LINE = 0;
+    private static final int NOW_LINE = 1;
+    private static final int LATER_LINE = 2;
+
+    private record Line(Component text, int state) {
+    }
+
+    /** What the step asks for, in order, with where the brew is. Clicking and dropping are left out: they go without saying. */
+    private static List<Line> lines(Step step, boolean done) {
+        String phase = data.getString("Step");
+        List<Line> lines = new java.util.ArrayList<>();
+        if (phase.equals("cold")) {
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.light"), NOW_LINE));
+        }
+        if (phase.equals("murky")) {
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.ruined"), NOW_LINE));
+            return lines;
+        }
+        if (done) {
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.bottle"), NOW_LINE));
+            return lines;
+        }
+        int heating = data.getBoolean("Easy") ? 0 : 1;
+        if (step.check()) {
+            int tier = Math.max(1, data.getInt("HeatTier"));
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.heat"), NOW_LINE));
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.zone_" + Math.min(3, tier)), NOW_LINE));
+            return lines;
+        }
+        if (step.index() < heating) {
+            int need = Math.max(1, data.getInt("FuelNeed"));
+            int have = Math.min(need, data.getInt("Fuel"));
+            lines.add(new Line(Component.translatable("book.cauldronbrew.list.add_count",
+                    new ItemStack(Items.BLAZE_POWDER).getHoverName(), need, have), have >= need ? DONE_LINE : NOW_LINE));
+            return lines;
+        }
+        Item item = stepItem(step.index() - heating);
+        int needed = Math.max(1, data.getInt("Needed"));
+        boolean adding = !phase.equals("stir") && !phase.equals("settle");
+        int added = phase.equals("adding") ? Math.max(0, needed - data.getInt("Pending")) : adding ? 0 : needed;
+        Component name = item == null ? Component.empty() : new ItemStack(item).getHoverName();
+        lines.add(new Line(Component.translatable("book.cauldronbrew.list.add_count", name, needed, added), adding ? NOW_LINE : DONE_LINE));
+        // The stir direction and times, and whether there is a settle at all, are rolled when the first of the step's ingredient
+        // goes in. Until then the data still holds the last step's, so only "Stir" is shown, with no details and no settle line.
+        boolean rolled = phase.equals("adding") || phase.equals("stir") || phase.equals("settle");
+        Component stir;
+        if (!rolled) {
+            stir = Component.translatable("book.cauldronbrew.list.stir_unknown");
+        } else {
+            Component way = Component.translatable(data.getInt("Dir") >= 0 ? "hint.cauldronbrew.clockwise" : "hint.cauldronbrew.counter_clockwise");
+            stir = phase.equals("stir")
+                    ? Component.translatable(BrewBehavior.stirringBack ? "book.cauldronbrew.list.stir_back" : "book.cauldronbrew.list.stir_now",
+                            way, BrewBehavior.stirLeft)
+                    : Component.translatable("book.cauldronbrew.list.stir", way, Math.max(1, data.getInt("StirSecs")));
+        }
+        lines.add(new Line(stir, phase.equals("stir") ? NOW_LINE : phase.equals("settle") ? DONE_LINE : LATER_LINE));
+        int settleSecs = data.getInt("SettleSecs");
+        if (rolled && settleSecs > 0) {
+            lines.add(new Line(phase.equals("settle")
+                    ? Component.translatable("book.cauldronbrew.list.settle_now", BrewBehavior.settleLeft)
+                    : Component.translatable("book.cauldronbrew.list.settle", settleSecs), phase.equals("settle") ? NOW_LINE : LATER_LINE));
+        }
+        return lines;
+    }
+
+    /** The potion's name with which kind it is, since long and strong potions share their name with the plain one. */
+    static Component listName(BookPage page) {
+        Component name = page.result().getHoverName();
+        return switch (page.kind()) {
+            case "long" -> Component.translatable("book.cauldronbrew.list.long", name);
+            case "strong" -> Component.translatable("book.cauldronbrew.list.strong", name);
+            default -> name;
+        };
     }
 
     /** The ingredient of the recipe's nth ingredient step. */

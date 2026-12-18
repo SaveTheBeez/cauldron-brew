@@ -254,12 +254,21 @@ public class BrewBehavior implements StationBehavior {
             case "murky" -> Component.translatable("hint.cauldronbrew.murky");
             default -> Component.empty();
         };
-        view.showCaption(text, 0);
-        liveHint = text; // The book's step page shows the same words.
+        // The book's page has the steps, so the only words above the cauldron are the call to stop stirring and let it settle.
+        // ...plus a warning when the spoon goes the wrong way, and the ruined brew.
+        Component caption = step.equals("settle") || step.equals("murky") ? text
+                : step.equals("stir") && percent < 0 ? Component.translatable("hint.cauldronbrew.wrong_direction")
+                : Component.empty();
+        view.showCaption(caption, 0);
+        stirLeft = Math.max(0, secondsLeft);
+        settleLeft = Math.max(0, settleSecondsLeft);
+        stirringBack = percent < 0;
     }
 
-    /** The instructions shown at the top of the screen right now, for the step page in the book (StepPage). */
-    static Component liveHint = Component.empty();
+    /** For the book's list of steps (StepPage): the countdowns as they are now, and whether the spoon is going the wrong way. */
+    static int stirLeft;
+    static int settleLeft;
+    static boolean stirringBack;
 
     @Override
     public void onEvent(StationView view, SceneEvent event) {
@@ -296,6 +305,7 @@ public class BrewBehavior implements StationBehavior {
             return;
         }
         time += dt;
+
 
         TankContents tank = view.state().getTank("brew");
         level = Mth.lerp(Math.min(1.0F, dt * 3.0F), level, tank.amount() / CAPACITY);

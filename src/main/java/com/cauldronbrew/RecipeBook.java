@@ -33,58 +33,20 @@ public final class RecipeBook implements BookSource {
         if (pages == null) {
             pages = build(view);
         }
-        // While a recipe is followed, its page becomes the page for the step the brew is on. When the step changes, that page is
-        // swapped for the next one and the book turns to it (followsCurrent), so the pages turn as the brew goes.
         StepPage.remember(view);
-        StepPage.Key step = StepPage.key(view);
-        // The arrow on a step page turns back to the first other recipe, which brings back the grid of potions.
-        StepPage.backKey = null;
-        for (BookPage page : pages) {
-            if (step == null || !page.key().toString().equals(step.target())) {
-                StepPage.backKey = page.key();
-                break;
-            }
-        }
-        if (step == null) {
-            return pages;
-        }
-        List<BookPage> shown = new ArrayList<>(pages.size());
-        for (BookPage page : pages) {
-            if (page.key().toString().equals(step.target())) {
-                shown.add(new BookPage(step, page.result(), page.ingredients(), List.of(), null, page.kind(), null));
-            } else {
-                shown.add(page);
-            }
-        }
-        return shown;
-    }
-
-    @Override
-    public boolean followsCurrent() {
-        return true;
+        return pages; // Never swapped or reordered, so every potion stays in its place in the list.
     }
 
     /**
-     * Two pages at once. Browsing, the left page is the book's own grid of potions (with a tick on the ones you have everything
-     * for) and the right page shows the potion picked out: its ingredients and heat. Following a recipe, the book turns to the
-     * step: the potion and its ingredients on the left, the instructions for this step on the right, with an arrow back to the grid.
+     * The book's own list of potions on the left. The right page is always drawn by the mod: the recipe picked out, with its
+     * ingredients and, while it is followed, the instructions for each step.
      */
     @Override
-    public boolean spreads() {
-        return true;
-    }
-
-    @Override
-    public BookPageDrawer leftDrawer(BookPage page) {
-        return page.key() instanceof StepPage.Key ? StepPage.LEFT : null; // null: the book's own grid of potions.
-    }
-
-    @Override
     public BookPageDrawer drawer(BookPage page) {
-        return page.key() instanceof StepPage.Key ? StepPage.RIGHT : StepPage.RECIPE;
+        return StepPage.PAGE;
     }
 
-    /** The pages stay in the order they're built in (sorted by name below), so a page swapped for its step keeps its place. */
+    /** The pages stay in the order they're built in (sorted by name below). */
     @Override
     public boolean sorted() {
         return false;
@@ -112,24 +74,29 @@ public final class RecipeBook implements BookSource {
             list.add(new BookPage(id, PotionContents.createItemStack(Items.POTION, potion), steps, List.of(),
                     null, kind, null)); // No note: the hints at the top of the screen say what to do.
         }
-        list.sort(java.util.Comparator.comparing(page -> page.result().getHoverName().getString()));
+        list.sort(java.util.Comparator.<BookPage, String>comparing(page -> page.result().getHoverName().getString())
+                .thenComparing(page -> page.kind().equals("basic") ? 0 : page.kind().equals("long") ? 1 : 2));
         return list;
     }
 
+    /**
+     * Clicking a potion follows its recipe, switching from any other one (mid-brew the cauldron asks to be emptied and refilled
+     * first). Clicking the one already followed does nothing, and shift-clicking it stops following it.
+     */
     @Override
     public void picked(StationView view, BookPage page, boolean shift) {
+        String target = view.state().data().getString("Target");
+        String key = page.key().toString();
+        if (key.equals(target) != shift) {
+            return;
+        }
         CompoundTag tag = new CompoundTag();
-        // A step page stands for its recipe: clicking it stops following the recipe, as clicking the recipe again does.
-        tag.putString("Target", page.key() instanceof StepPage.Key step ? step.target() : page.key().toString());
+        tag.putString("Target", key);
         view.sendAction("pickRecipe", tag);
     }
 
     @Override
     public Object current(StationView view) {
-        StepPage.Key step = StepPage.key(view);
-        if (step != null) {
-            return step;
-        }
         String target = view.state().data().getString("Target");
         return target.isEmpty() ? null : ResourceLocation.tryParse(target);
     }
