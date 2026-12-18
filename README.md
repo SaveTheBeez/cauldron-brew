@@ -2,7 +2,7 @@
 
 A mod inspired by the Hands On series that Overhauls the potion brewing system, letting you brew potions by hand in a cauldron, for Minecraft 1.21.1 on NeoForge.
 
-Craft a **Brewing Cauldron**, fill it with water and light a fire under it, with flint and steel or a campfire.
+Craft a **Brewing Cauldron**, fill it with water and light it,
 Heat it with blaze powder and keep the thermometer in the marked zone by holding Space. Then drop in the ingredients,
 stir the way each step asks, let it settle when told, and bottle the result.
 
