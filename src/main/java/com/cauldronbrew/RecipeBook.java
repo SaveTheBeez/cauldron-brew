@@ -35,11 +35,19 @@ public final class RecipeBook implements BookSource {
         }
         // While a recipe is followed, its page becomes the page for the step the brew is on. When the step changes, that page is
         // swapped for the next one and the book turns to it (followsCurrent), so the pages turn as the brew goes.
+        StepPage.remember(view);
         StepPage.Key step = StepPage.key(view);
+        // The arrow on a step page turns back to the first other recipe, which brings back the grid of potions.
+        StepPage.backKey = null;
+        for (BookPage page : pages) {
+            if (step == null || !page.key().toString().equals(step.target())) {
+                StepPage.backKey = page.key();
+                break;
+            }
+        }
         if (step == null) {
             return pages;
         }
-        StepPage.remember(view);
         List<BookPage> shown = new ArrayList<>(pages.size());
         for (BookPage page : pages) {
             if (page.key().toString().equals(step.target())) {
@@ -56,9 +64,30 @@ public final class RecipeBook implements BookSource {
         return true;
     }
 
+    /**
+     * Two pages at once. Browsing, the left page is the book's own grid of potions (with a tick on the ones you have everything
+     * for) and the right page shows the potion picked out: its ingredients and heat. Following a recipe, the book turns to the
+     * step: the potion and its ingredients on the left, the instructions for this step on the right, with an arrow back to the grid.
+     */
+    @Override
+    public boolean spreads() {
+        return true;
+    }
+
+    @Override
+    public BookPageDrawer leftDrawer(BookPage page) {
+        return page.key() instanceof StepPage.Key ? StepPage.LEFT : null; // null: the book's own grid of potions.
+    }
+
     @Override
     public BookPageDrawer drawer(BookPage page) {
-        return page.key() instanceof StepPage.Key ? StepPage.DRAWER : BookSource.super.drawer(page);
+        return page.key() instanceof StepPage.Key ? StepPage.RIGHT : StepPage.RECIPE;
+    }
+
+    /** The pages stay in the order they're built in (sorted by name below), so a page swapped for its step keeps its place. */
+    @Override
+    public boolean sorted() {
+        return false;
     }
 
     private static List<BookPage> build(StationView view) {
@@ -83,6 +112,7 @@ public final class RecipeBook implements BookSource {
             list.add(new BookPage(id, PotionContents.createItemStack(Items.POTION, potion), steps, List.of(),
                     null, kind, null)); // No note: the hints at the top of the screen say what to do.
         }
+        list.sort(java.util.Comparator.comparing(page -> page.result().getHoverName().getString()));
         return list;
     }
 

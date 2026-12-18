@@ -77,5 +77,9 @@
   "book.cauldronbrew.step.bottle": "Bottle it up!",
   "book.cauldronbrew.step.hold_space": "Hold Space in the zone",
   "book.cauldronbrew.step.add": "Add %2$s ×%1$s",
-  "message.cauldronbrew.empty_hand": "Try right-clicking with an empty hand"
+  "message.cauldronbrew.empty_hand": "Try right-clicking with an empty hand",
+  "book.cauldronbrew.step.back": "< Recipes",
+  "book.cauldronbrew.recipe.follow": "Click the potion in the list to follow this recipe.",
+  "book.cauldronbrew.recipe.count": "%s ×%s",
+  "book.cauldronbrew.recipe.done": "%s ✔"
 }
