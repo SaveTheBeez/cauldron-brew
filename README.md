@@ -39,7 +39,8 @@ changed with a data pack (`data/<namespace>/cauldronbrew/heat/*.json`).
 ./gradlew build
 ```
 
-The jar ends up in `build/libs`.
+The jar ends up in `build/libs`. GitHub builds every push too, and a push to `main` with a new `mod_version` in
+`gradle.properties` publishes it as a release.
 
 ## License
 
