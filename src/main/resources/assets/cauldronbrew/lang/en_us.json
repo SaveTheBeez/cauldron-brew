@@ -23,7 +23,7 @@
   "advancements.cauldronbrew.throwable.description": "Bottle a splash or lingering potion from a cauldron",
   "jei.cauldronbrew.category": "Cauldron Brewing",
   "jei.cauldronbrew.how": "1 per bottle, stir, settle",
-  "hint.cauldronbrew.next": "Next: add %1$s of %2$s.",
+  "hint.cauldronbrew.next": "Next: add %2$s ×%1$s.",
   "hint.cauldronbrew.complete": "Recipe complete! Press Esc and fill your bottles.",
   "message.cauldronbrew.cant_reach": "That recipe can't be made from what is in the cauldron. Empty it with a bucket first.",
   "book.cauldronbrew.tab_all": "All potions",
@@ -76,5 +76,6 @@
   "book.cauldronbrew.step.done": "Recipe complete!",
   "book.cauldronbrew.step.bottle": "Bottle it up!",
   "book.cauldronbrew.step.hold_space": "Hold Space in the zone",
-  "book.cauldronbrew.step.add": "Add %s %s"
+  "book.cauldronbrew.step.add": "Add %2$s ×%1$s",
+  "message.cauldronbrew.empty_hand": "Try right-clicking with an empty hand"
 }

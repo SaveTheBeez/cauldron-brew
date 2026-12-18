@@ -128,6 +128,16 @@ public final class CauldronRecipes extends SimpleJsonResourceReloadListener {
                 GsonHelper.getAsInt(json, "wait_seconds", -1));
     }
 
+    /** Whether any working data pack recipe takes this as its ingredient. */
+    public static boolean isIngredient(ItemStack stack) {
+        for (Entry entry : entries) {
+            if (!entry.disabled() && entry.test().test(stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The data pack recipe for this potion and ingredient, if there is one (later files win). */
     public static Entry find(ItemStack potion, ItemStack ingredient) {
         ResourceLocation current = potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion()

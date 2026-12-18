@@ -191,6 +191,13 @@ public class BrewingCauldronBlock extends Block {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        // Anything else in hand on a cauldron ready to brew (blocks aside, which get placed): the brewing view needs an empty hand.
+        if (water > 0 && hand == InteractionHand.MAIN_HAND && !player.isSecondaryUseActive()
+                && !(stack.getItem() instanceof net.minecraft.world.item.BlockItem) && Heat.isLit(level, pos)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.cauldronbrew.empty_hand"), true);
+            }
+        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 

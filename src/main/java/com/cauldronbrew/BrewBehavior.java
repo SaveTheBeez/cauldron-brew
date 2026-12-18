@@ -16,6 +16,8 @@ import net.minecraft.util.Mth;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import org.lwjgl.glfw.GLFW;
 import org.joml.Vector3f;
@@ -123,6 +125,8 @@ public class BrewBehavior implements StationBehavior {
 
     @Override
     public void onSceneReady(StationView view) {
+        // The row above the hotbar shows only what can go in a brew.
+        view.setInventoryFilter(stack -> isBrewingThing(view, stack));
         view.node("brew").ifPresent(brew -> {
             brew.setWakeLook(2.5F, 0.6F);
             brew.setCurrent(0.05F);
@@ -186,6 +190,12 @@ public class BrewBehavior implements StationBehavior {
             return 1.0F;
         }
         return gaining ? Moon.NEW_MOON_GAIN : Moon.NEW_MOON_LOSS;
+    }
+
+    /** Potion ingredients (vanilla and other mods'), blaze powder, dragon's breath and the data pack recipes' ingredients. */
+    private static boolean isBrewingThing(StationView view, ItemStack stack) {
+        return stack.is(Items.BLAZE_POWDER) || stack.is(Items.DRAGON_BREATH) || view.level().potionBrewing().isIngredient(stack)
+                || CauldronRecipes.isIngredient(stack);
     }
 
     /** Where the heat settles with nobody holding Space: a little warmer for each blaze powder. */

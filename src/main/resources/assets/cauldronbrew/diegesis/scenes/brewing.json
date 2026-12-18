@@ -190,5 +190,8 @@
         ]
       }
     }
-  ]
+  ],
+  "inventory_drawer": {
+    "layout": "hotbar"
+  }
 }

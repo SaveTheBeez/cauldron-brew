@@ -1,6 +1,8 @@
 package com.cauldronbrew;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
+import net.minecraft.resources.ResourceLocation;
+import com.pockyl.diegesis.api.client.book.BookStyle;
 import com.pockyl.diegesis.api.client.LiquidLook;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,7 +24,10 @@ public final class ClientSetup {
     public static void init() {
         BrewersGuideItem.openPage = ClientGuide::open;
         DiegesisClient.registerBehavior(BrewStation.ID, view -> new BrewBehavior());
-        DiegesisClient.addBook(BrewStation.ID, view -> new RecipeBook());
+        // A purple cover with gold corners (textures/entity/book_cover.png), on Diegesis's own paper.
+        DiegesisClient.addBook(BrewStation.ID, view -> new RecipeBook(), BookStyle.DEFAULT.withTextures(
+                ResourceLocation.fromNamespaceAndPath(CauldronBrew.MOD_ID, "textures/entity/book_cover.png"),
+                BookStyle.DEFAULT.paper()));
         DiegesisClient.registerLiquid(Brew.MURK, LiquidLook.of(0xF04A3F2A).thick(0.6F));
         BuiltInRegistries.POTION.holders().forEach(potion -> {
             int color = new PotionContents(potion).getColor();

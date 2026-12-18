@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client only: the book's page for the step a followed recipe is on. Each step has its own page (its key), so as the brew moves on,
+ * Client only: the book's right-hand page for the step a followed recipe is on (the left one shows the recipe as usual). Each step has its own page (its key), so as the brew moves on,
  * the page is replaced and the book turns to the next one. It shows the potion, "Step 2 of 4", the thing to add, the same
  * instructions as the top of the screen, and the whole recipe along the bottom with the steps done, the step now and the ones to come.
  */
@@ -90,7 +90,7 @@ public final class StepPage {
             big = item == null ? ItemStack.EMPTY : new ItemStack(item, needed);
             what = item == null ? Component.empty() : Component.translatable("book.cauldronbrew.step.add", needed, big.getHoverName());
         }
-        float size = 28.0F;
+        float size = 24.0F;
         y += 3.0F;
         if (!big.isEmpty()) {
             canvas.item(big, left + (width - size) / 2.0F, y, size);
@@ -98,10 +98,17 @@ public final class StepPage {
         y += size + 3.0F;
         y = next(y, canvas.centred(what, y, 0.75F), 9.0F);
 
-        // The live instructions: the same as at the top of the screen, counting down as you stir.
+        // The live instructions: the same as at the top of the screen, counting down as you stir. As many lines as fit above the
+        // row of steps at the bottom, so they never run into it.
+        float icon = 12.0F;
+        float rowTop = canvas.height() - icon - 6.0F;
         if (!done && BrewBehavior.liveHint != null) {
             y += 3.0F;
-            y = next(y, canvas.wrapped(BrewBehavior.liveHint, left + 2.0F, y, width - 4.0F, 0.65F, 5), 8.0F);
+            float lineHeight = 9.0F * 0.65F;
+            int lines = (int) Math.floor((rowTop - 3.0F - y) / lineHeight);
+            if (lines > 0) {
+                y = next(y, canvas.wrapped(BrewBehavior.liveHint, left + 2.0F, y, width - 4.0F, 0.65F, lines), 8.0F);
+            }
         }
 
         // The whole recipe along the bottom: done steps, the step now (outlined) and the steps still to come (as silhouettes).
@@ -112,12 +119,11 @@ public final class StepPage {
         for (Item item : route) {
             steps.add(new ItemStack(item));
         }
-        float icon = 12.0F;
         float gap = 3.0F;
         float rowWidth = steps.size() * icon + (steps.size() - 1) * gap;
         float scale = rowWidth > width - 4.0F ? (width - 4.0F) / rowWidth : 1.0F;
         float rowX = left + (width - rowWidth * scale) / 2.0F;
-        float rowY = Math.max(y + 4.0F, canvas.height() - icon * scale - 4.0F);
+        float rowY = Math.max(y + 4.0F, rowTop + (icon - icon * scale));
         for (int i = 0; i < steps.size(); i++) {
             float x = rowX + i * (icon + gap) * scale;
             if (i < key.index() || done) {
