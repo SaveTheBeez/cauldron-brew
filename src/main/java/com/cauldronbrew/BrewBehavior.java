@@ -265,6 +265,29 @@ public class BrewBehavior implements StationBehavior {
         stirringBack = percent < 0;
     }
 
+    /**
+     * The texture an item is drawn with, as the game's own model for it says, so items from any mod float in the brew with
+     * the right picture whatever their texture files are called. Null if it has none (nothing floats rather than the
+     * missing-texture checkerboard).
+     */
+    private static ResourceLocation spriteOf(ResourceLocation id) {
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
+        if (item == net.minecraft.world.item.Items.AIR) {
+            return null;
+        }
+        try {
+            net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+            net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = minecraft.getItemRenderer()
+                    .getModel(new net.minecraft.world.item.ItemStack(item), minecraft.level, null, 0).getParticleIcon();
+            ResourceLocation name = sprite.contents().name();
+            boolean missing = name.equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation());
+            boolean onBlocks = sprite.atlasLocation().equals(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+            return missing || !onBlocks ? null : name;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** For the book's list of steps (StepPage): the countdowns as they are now, and whether the spoon is going the wrong way. */
     static int stirLeft;
     static int settleLeft;
@@ -652,8 +675,8 @@ public class BrewBehavior implements StationBehavior {
             floatKey = id;
             floatCount = -1;
             ResourceLocation item = id.isEmpty() ? null : ResourceLocation.tryParse(id);
-            floaters = item == null ? java.util.List.of()
-                    : java.util.List.of(new Floater(ResourceLocation.fromNamespaceAndPath(item.getNamespace(), "item/" + item.getPath()), 0xFFFFFF, 3.6F));
+            ResourceLocation sprite = item == null ? null : spriteOf(item);
+            floaters = sprite == null ? java.util.List.of() : java.util.List.of(new Floater(sprite, 0xFFFFFF, 3.6F));
         }
         if (count != floatCount) {
             floatCount = count;
